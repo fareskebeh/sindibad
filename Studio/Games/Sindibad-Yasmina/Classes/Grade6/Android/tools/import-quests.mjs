@@ -36,6 +36,9 @@ const ISLAND_SCORING = { tunes: { sort: 'parts', order: 'whole' } };
 // scores 1 − misses / items, memory (pairs − slips) / pairs — both are worked out in domain/quest/EnglishGames.kt.
 const ENGLISH_GAMES = ['listen', 'picture', 'build', 'spell', 'verb', 'memory', 'odd', 'rank', 'adjorder', 'chat'];
 ISLAND_SCORING.english = Object.fromEntries(ENGLISH_GAMES.map(k => [k, 'share']));
+// The art island's own games (core/studio/games.ts): each resolves ok = a share of 1, worked out in
+// domain/quest/ArtGames.kt. Their kinds are written as art-<kind> («pattern» is also a music game).
+const ART_GAMES = ['mix', 'paint', 'vanish', 'fold', 'collage', 'pattern', 'mirror', 'gallery', 'press', 'craft'];
 const SHARED_SCORING = { choice: 'whole', twoway: 'share', sort: 'share', order: 'share', match: 'share', tf: 'share', number: 'whole', label: 'share' };
 
 const sound = p => p && compact({ notes: p.notes, step: p.step, tempo: p.tempo, longa: p.longa, canon: p.canon, inst: p.inst,
@@ -47,6 +50,7 @@ const spot = s => compact({
 });
 
 function step(st) {
+    if (source === 'studio' && ART_GAMES.includes(st.kind)) return artStep(st);
     const base = { kind: st.kind, say: rich(st.say), hint: rich(st.hint), explain: rich(st.explain) };
     const scoring = ISLAND_SCORING[source]?.[st.kind] ?? SHARED_SCORING[st.kind];
     if (scoring) base.scoring = scoring;
@@ -58,8 +62,9 @@ function step(st) {
             kb: st.kb && compact({ from: st.kb.from, to: st.kb.to, labels: st.kb.labels, gaps: st.kb.gaps }),
             person: st.person && { name: text(st.person.name), role: text(st.person.role), icon: st.person.icon }, art: st.art });
         case 'learn': return compact({ ...base, title: rich(st.title), html: rich(st.html), show: st.show, play: sound(st.play) });
-        case 'choice': return compact({ ...base, q: rich(st.q), options: st.options.map(rich), art: st.art, layout: st.layout,
-            listen: sound(st.listen), show: st.show, pic: st.pic, area: st.area, mark: st.mark });
+        // The art island shows one of its little paintings above a question as pic 'art' with art '<key>': here pic 'art:<key>'.
+        case 'choice': return compact({ ...base, q: rich(st.q), options: st.options.map(rich), art: typeof st.art === 'string' ? undefined : st.art, layout: st.layout,
+            listen: sound(st.listen), show: st.show, pic: st.pic === 'art' && typeof st.art === 'string' ? `art:${st.art}` : st.pic, area: st.area, mark: st.mark });
         case 'keys': return compact({ ...base, q: rich(st.q), play: st.play, labels: st.labels });
         case 'gaps': case 'pattern': return compact({ ...base, q: rich(st.q) });
         case 'staff': return compact({ ...base, q: rich(st.q), drops: st.drops.map(([note, name]) => ({ note, name: text(name) })) });
@@ -91,6 +96,27 @@ function step(st) {
             lines: st.lines.map(([side, t]) => Array.isArray(t) ? { side, options: t.map(text) } : { side, text: text(t) }) });
         default: throw new Error(`import-quests: step kind "${st.kind}" is not handled — add it here and in domain/quest/`);
     }
+}
+
+/** An art island game (core/studio/games.ts), its text kept as everywhere else. */
+function artStep(st) {
+    const kind = `art-${st.kind}`;
+    const base = { kind, say: rich(st.say), hint: rich(st.hint), explain: rich(st.explain), scoring: 'share', q: rich(st.q) };
+    switch (st.kind) {
+        case 'mix': return compact({ ...base, pots: st.pots, rounds: st.rounds.map(r => compact({ want: r.want, from: r.from, say: rich(r.say) })) });
+        case 'paint': return compact({ ...base, view: st.view, palette: st.palette, regions: st.regions, pick: rich(st.pick), keep: rich(st.keep) });
+        case 'vanish': return compact({ ...base, tasks: st.tasks });
+        case 'fold': return compact({ ...base, model: st.model });
+        case 'collage': return compact({ ...base, view: st.view });
+        case 'pattern': return compact({ ...base, seq: st.seq, hide: st.hide, extra: st.extra, look: st.look });
+        case 'mirror': return compact({ ...base, grid: st.grid, colors: st.colors, base: st.base });
+        case 'gallery': return compact({ ...base, frames: st.frames.map(f => ({ id: f.id, art: f.art })),
+            ask: st.ask.map(([frame, q, plate]) => compact({ frame, q: rich(q), plate: rich(plate) })) });
+        case 'press': return compact({ ...base, tasks: st.tasks.map(t => ({ want: t.want, tool: t.tool, text: rich(t.text) })) });
+        case 'craft': return compact({ ...base, view: st.view, tools: st.tools.map(t => ({ id: t.id, icon: t.icon, label: text(t.label) })),
+            seq: st.seq.map(x => compact({ tool: x.tool, text: rich(x.text), say: rich(x.say) })), doneText: rich(st.doneText) });
+    }
+    throw new Error(st.kind);
 }
 
 /**
@@ -135,12 +161,21 @@ if (source === 'tunes') {
     out.instruments = book.INSTRUMENTS;
 }
 if (book.UNITS) out.units = Object.entries(book.UNITS).map(([n, u]) => ({ n: Number(n), name: text(u.name), color: u.color }));
-if (source === 'lab' || source === 'atlas' || source === 'english') {
+if (source === 'lab' || source === 'atlas' || source === 'english' || source === 'studio') {
     // The stickers a science quest gives on its first finish (web: awardSticker(cfg.sticker, quest.sticker)).
     // core/stickers.js wires the web's sound to `document` when it loads; a stub is enough to read the data.
     globalThis.document ??= { addEventListener() {}, hidden: true };
     const { STICKERS } = await import('../../Web/core/stickers.js');
     out.stickers = STICKERS[region].map(([id, icon, name, fact]) => ({ id, icon, name: text(name), fact: rich(fact) }));
+    if (source === 'studio') {
+        // The web's album keeps one flat list of ids, and «palmyra» is both the art island's sticker (Palmyrene
+        // relief) and the English island's (a trip to Palmyra): owning one shows the other as owned. The app keeps
+        // them apart: an art sticker whose id another island uses is stored as art-<id>.
+        const others = new Set(Object.entries(STICKERS).filter(([r]) => r !== region).flatMap(([, l]) => l.map(s => s[0])));
+        const own = id => others.has(id) ? `art-${id}` : id;
+        for (const s of out.stickers) s.id = own(s.id);
+        for (const q of quests) if (q.sticker) q.sticker = own(q.sticker);
+    }
     for (const q of quests) if (q.sticker && !out.stickers.some(s => s.id === q.sticker)) throw new Error(`no sticker "${q.sticker}"`);
 }
 if (source === 'english') {
@@ -182,9 +217,25 @@ if (source === 'lab' || source === 'english') {
 }
 const directory = new URL('../app/src/main/resources/islands/', import.meta.url);
 await mkdir(directory, { recursive: true });
+// The art island draws a few tool icons as little SVGs; the app draws them natively (art-pictures.json «icons»),
+// so the book names them svg:<key>.
+const icons = {};
+if (source === 'studio') {
+    const iconOf = s => {
+        if (typeof s !== 'string' || !s.startsWith('<svg')) return s;
+        const k = Object.keys(icons).find(k => icons[k] === s) ?? `i${Object.keys(icons).length}`;
+        icons[k] = s;
+        return `svg:${k}`;
+    };
+    for (const q of quests) for (const st of q.steps) {
+        if (st.icons) st.icons = st.icons.map(iconOf);
+        if (st.tools) for (const t of st.tools) t.icon = iconOf(t.icon);
+    }
+}
 await writeFile(new URL(region + '-quests.json', directory), JSON.stringify(out, null, 2) + '\n');
 
 if (source === 'atlas') await exportAtlas(book, quests);
+if (source === 'studio') await (await import('./import-art.mjs')).exportArt(book, directory, icons);
 
 /**
  * The atlas island's world (web: core/atlas/views.ts, core/atlas/globe.ts, worlds/atlas/): written to

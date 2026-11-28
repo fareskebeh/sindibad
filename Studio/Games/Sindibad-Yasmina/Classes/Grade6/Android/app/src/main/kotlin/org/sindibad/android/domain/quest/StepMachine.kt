@@ -51,6 +51,10 @@ data class StepResult(val ok: Double, val total: Double)
     /** The English memory game: cards already turned once, and a pair that did not match, still face up. */
     val seen: List<Int> = emptyList(),
     val shown: List<Int> = emptyList(),
+    /** The art games: the colour or the piece in the hand (null: none), or what the bowl shows («mud» after a slip). */
+    val pick: String? = null,
+    /** The art games: what slipped once (paint: regions; collage: pieces), each counted once. */
+    val slips: List<String> = emptyList(),
 ) {
     val reveal get() = glow
 }
@@ -79,6 +83,7 @@ object StepMachine {
         is Pattern -> MusicTheory.SCALE_STEPS.size
         is StaffStep -> step.drops.size
         is EnglishGame -> EnglishGames.parts(step)
+        is ArtGame -> ArtGames.parts(step)
     }
 
     fun scoring(step: Step): Scoring = step.scoring ?: if (step is StaffStep) Scoring.Parts else Scoring.Whole
@@ -116,6 +121,7 @@ object StepMachine {
             is Measure -> MusicTheory.bestFit(step.beats - measureSum(step, state))
             is Fill -> step.n.toString()
             is EnglishGame -> EnglishGames.expected(step, state)
+            is ArtGame -> ArtGames.expected(step, state)
         }
     }
 
@@ -125,6 +131,7 @@ object StepMachine {
         return when (step) {
             is Explore -> openSpot(step, state, value)
             is EnglishGame -> EnglishGames.tap(step, state, value)
+            is ArtGame -> ArtGames.tap(step, state, value)
             is Learn -> state.copy(done = true)
             is NumberStep -> type(step, state, value)
             is Measure -> place(step, state, value)
@@ -156,6 +163,7 @@ object StepMachine {
 
     fun result(step: Step, state: StepState): StepResult {
         if (step.teaches) return StepResult(0.0, 0.0)
+        if (step is ArtGame) return ArtGames.result(step, state)
         val n = parts(step)
         return when (scoring(step)) {
             Scoring.Whole -> StepResult(if (state.stepMisses == 0) 1.0 else 0.0, 1.0)
