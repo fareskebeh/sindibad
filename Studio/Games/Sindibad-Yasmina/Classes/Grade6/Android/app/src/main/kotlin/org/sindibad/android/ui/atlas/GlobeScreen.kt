@@ -312,7 +312,7 @@ private fun CountryCard(c: Country, modifier: Modifier, close: () -> Unit) {
                     val sub = if (c.full) c.official.orEmpty() else continent + (c.capital?.let { " • العاصمة: $it" } ?: "")
                     if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodyMedium, color = Ink.copy(alpha = .75f))
                 }
-                IconButton(onClick = close, Modifier.size(48.dp)) { Text("✕", color = Ink) }
+                IconButton(onClick = close, Modifier.size(48.dp).semantics { contentDescription = "أغلق البطاقة" }) { Text("✕", color = Ink) }
             }
             if (c.full) {
                 FactRow("🏛️", "العاصمة", c.capital)

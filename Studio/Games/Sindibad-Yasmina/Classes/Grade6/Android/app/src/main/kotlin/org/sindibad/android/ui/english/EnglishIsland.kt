@@ -128,7 +128,8 @@ private fun HelloSignCard(n: Int, total: Int, say: () -> Unit) {
             Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = "أضأت $lit من 5 حروف في HELLO" },
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
                 HelloSign.WORD.forEachIndexed { i, c ->
-                    Box(Modifier.size(48.dp).background(if (i < lit) Gold else Color(0x223B2414), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                    // At most 48 dp each, smaller on a 320 dp phone so all five letters fit (#15).
+                    Box(Modifier.weight(1f, fill = false).widthIn(max = 48.dp).aspectRatio(1f).background(if (i < lit) Gold else Color(0x223B2414), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
                         Text(c.toString(), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = if (i < lit) Ink else Ink.copy(alpha = .3f))
                     }
                 }

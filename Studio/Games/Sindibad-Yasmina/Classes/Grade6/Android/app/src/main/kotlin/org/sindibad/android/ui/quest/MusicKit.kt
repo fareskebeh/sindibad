@@ -689,11 +689,13 @@ fun Piano(
                             whites.forEach { w ->
                                 val on = w in lit; val g = w in glow
                                 val name = MusicTheory.nameOf(w) + if (w == "C4") " الوسطى" else ""
-                                Box(Modifier.width(keyW).fillMaxHeight().padding(1.dp)
-                                    .background(when { on -> Gold; g -> Color(0xFFFFF1C4); w in found -> Color(0xFFE7F4EC); else -> Color.White }, RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
-                                    .border(if (g) 4.dp else 1.dp, if (g) Gold else Ink, RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
+                                // The whole key width is the touch target (≥ 48 dp); the 1 dp gap is only drawn (#15).
+                                Box(Modifier.width(keyW).fillMaxHeight()
                                     .clickable(enabled = enabled, onClickLabel = "اعزف") { onKey(w) }
-                                    .semantics { contentDescription = name; if (g) stateDescription = "يلمع ✨" },
+                                    .semantics { contentDescription = name; if (g) stateDescription = "يلمع ✨" }
+                                    .padding(1.dp)
+                                    .background(when { on -> Gold; g -> Color(0xFFFFF1C4); w in found -> Color(0xFFE7F4EC); else -> Color.White }, RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
+                                    .border(if (g) 4.dp else 1.dp, if (g) Gold else Ink, RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp)),
                                     contentAlignment = Alignment.BottomCenter) {
                                     val text = keyLabel?.invoke(w) ?: when (labels) { "names" -> MusicTheory.SOLFEGE[w[0]].orEmpty(); "letters" -> w[0].toString(); else -> "" }
                                     Text(text, Modifier.padding(bottom = 8.dp).clearAndSetSemantics { }, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Ink, textAlign = TextAlign.Center, maxLines = 1)
@@ -718,11 +720,12 @@ fun Piano(
                     if (gaps != null) Box(Modifier.width(keyW * n).height(52.dp)) {
                         (0 until n - 1).forEach { i ->
                             val g = i in gaps.glow; val done = i in gaps.found
-                            Box(Modifier.offset(x = keyW * (i + 1) - keyW / 2).width(keyW).fillMaxHeight().padding(2.dp)
-                                .background(when { g -> Gold.copy(alpha = .4f); done -> Correct.copy(alpha = .15f); else -> Color.White.copy(alpha = .8f) }, RoundedCornerShape(10.dp))
-                                .border(if (g) 3.dp else 1.dp, if (g) Gold else Sand, RoundedCornerShape(10.dp))
+                            Box(Modifier.offset(x = keyW * (i + 1) - keyW / 2).width(keyW).fillMaxHeight()
                                 .clickable(enabled = gaps.enabled) { gaps.onGap(i) }
-                                .semantics { contentDescription = "بين ${MusicTheory.nameOf(whites[i])} و${MusicTheory.nameOf(whites[i + 1])}" + gaps.marks(i).let { if (it.isBlank() || it == "·") "" else "، $it" } },
+                                .semantics { contentDescription = "بين ${MusicTheory.nameOf(whites[i])} و${MusicTheory.nameOf(whites[i + 1])}" + gaps.marks(i).let { if (it.isBlank() || it == "·") "" else "، $it" } }
+                                .padding(2.dp)
+                                .background(when { g -> Gold.copy(alpha = .4f); done -> Correct.copy(alpha = .15f); else -> Color.White.copy(alpha = .8f) }, RoundedCornerShape(10.dp))
+                                .border(if (g) 3.dp else 1.dp, if (g) Gold else Sand, RoundedCornerShape(10.dp)),
                                 contentAlignment = Alignment.Center) { Text(gaps.marks(i), fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, textAlign = TextAlign.Center) }
                         }
                     }

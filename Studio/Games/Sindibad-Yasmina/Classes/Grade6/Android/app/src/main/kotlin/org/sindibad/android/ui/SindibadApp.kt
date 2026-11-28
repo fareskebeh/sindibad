@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -614,21 +615,42 @@ private fun Settings(prefs: Preferences, busy: Boolean, change: (Preferences) ->
 
 @Composable
 private fun Toggle(label: String, value: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+    // One TalkBack stop for the whole row: the label is read once with the switch's state (#15).
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(value, enabled = enabled, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f))
-        Switch(value, onChange, enabled = enabled, modifier = Modifier.semantics { contentDescription = label })
+        Switch(value, onCheckedChange = null, enabled = enabled)
     }
 }
 
 @Composable
 private fun About() {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
-        PaperCard {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
+    var license by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        PaperCard(Modifier.fillMaxWidth()) {
             Text("رحلات سندباد وياسمينة", style = MaterialTheme.typography.headlineSmall)
             Text("مغامرة تعليمية مجانية مستوحاة من المنهاج السوري. تعمل دون إنترنت، ويحفظ هذا الجهاز تقدّم كل مغامر.")
             Text("المحتوى التعليمي مسوّدة بانتظار مراجعة معلّمين سوريين.")
-            Text("الإصدار التجريبي 0.2: الحروف والأرقام والمراجعة وسوق الميناء. تفتح جزيرة الكنز بعد الأطلس؛ الجزر الأخرى قيد الإعداد.")
-            Text("الرسوم والمحتوى: مشروع shibl/sindibad — CC-BY-SA وفق ترخيص المشروع.\nخط Baloo Bhaijaan 2: SIL Open Font License.\nالبرمجة: Kotlin وJetpack Compose.", style = MaterialTheme.typography.bodySmall)
+            Text("الإصدار التجريبي $version لتطبيق أندرويد. ما زال بعض ما في نسخة الويب غير منقول إلى هذا التطبيق.")
+        }
+        // Credits (#15): the project's own licence lines, verbatim from the web's about page (Web/about.html),
+        // then what the app bundles: the font (its licence text is in the APK, assets/licenses/Baloo-OFL.txt) and the
+        // open-source libraries compiled into it.
+        PaperCard(Modifier.fillMaxWidth()) {
+            Text("الشكر والتراخيص", style = MaterialTheme.typography.titleLarge)
+            Text("رحلات سندباد وياسمينة — الكود: MIT / GPL • المحتوى والرسوم: CC-BY-SA")
+            Text("مواد تعليمية مشاعة: المناهج والرسومات تحت رخصة المشاع الإبداعي (CC-BY-SA).")
+            Text("بلا إعلانات: لا إعلانات ولا مشتريات إطلاقاً.")
+            Text("المصدر: مشروع shibl/sindibad. الرسوم والنماذج ثلاثية الأبعاد مأخوذة من رسوم المشروع نفسه، بالترخيص نفسه.", style = MaterialTheme.typography.bodyMedium)
+            Text("خط Baloo Bhaijaan 2 — SIL Open Font License 1.1.", style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = { license = !license }, Modifier.heightIn(min = 48.dp)) { Text(if (license) "أخفِ نصّ رخصة الخط" else "اعرض نصّ رخصة الخط") }
+            if (license) {
+                val text = remember { runCatching { context.assets.open("licenses/Baloo-OFL.txt").bufferedReader().use { it.readText() } }.getOrDefault("") }
+                Text(text, style = MaterialTheme.typography.bodySmall.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr))
+            }
+            Text("مكتبات مفتوحة المصدر في التطبيق (Apache License 2.0): Filament وgltfio من Google، وJetpack Compose وAndroidX، وKotlin وkotlinx.coroutines وkotlinx.serialization.", style = MaterialTheme.typography.bodySmall)
         }
     }
 }

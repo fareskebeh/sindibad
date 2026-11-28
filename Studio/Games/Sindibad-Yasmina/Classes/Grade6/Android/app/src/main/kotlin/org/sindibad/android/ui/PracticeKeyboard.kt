@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import org.sindibad.android.audio.rememberMusicEngine
 import org.sindibad.android.domain.quest.MusicTheory
 
@@ -21,7 +24,7 @@ internal fun PracticeKeyboard(notes: List<String>, index: Int, sound: Boolean, a
                 TextButton(onClick = {
                     engine.playNote(key)
                     if (key == notes.getOrNull(index)) advance()
-                }) { Text(key) }
+                }, Modifier.semantics { contentDescription = MusicTheory.nameOf(key) }) { Text(key) }
             } }
         }
     }

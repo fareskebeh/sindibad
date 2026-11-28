@@ -261,7 +261,9 @@ private fun FarmScene(barn: Barn, played: Set<String>, selected: String?, calm: 
         }
         FarmLayout.places.forEach { (place, r) ->
             val label = describe(place, barn, played, book) + if (place == beaconAt) "، المهمّة الحالية هنا" else ""
-            Box(Modifier.offset(unit * r.x, unit * r.y).size(unit * r.w, unit * r.h)
+            // At least 48 dp, centred on the place: a plot is about 49 × 45 dp on a 320 dp phone (#15).
+            val w = maxOf(unit * r.w, 48.dp); val h = maxOf(unit * r.h, 48.dp)
+            Box(Modifier.offset(unit * r.x - (w - unit * r.w) / 2, unit * r.y - (h - unit * r.h) / 2).size(w, h)
                 .clickable(onClickLabel = "افتح") { open(place) }
                 .semantics { contentDescription = label; role = Role.Button; this.selected = place == selected })
         }

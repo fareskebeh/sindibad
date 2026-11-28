@@ -108,7 +108,7 @@ fun AtlasMapView(layout: MapLayout, looks: Map<String, SpotLook>, calm: Boolean,
     val tappable = looks.filterValues { it.enabled }.keys
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val k = maxWidth / layout.w
-        val slop = with(density) { 22.dp.toPx() } / with(density) { k.toPx() }
+        val slop = with(density) { 24.dp.toPx() } / with(density) { k.toPx() }
         Box(Modifier.size(maxWidth, k * layout.h).clip(RoundedCornerShape(16.dp)).border(1.dp, Sand, RoundedCornerShape(16.dp))) {
             Canvas(Modifier.matchParentSize().semantics { contentDescription = description }
                 .pointerInput(layout, tappable) {
