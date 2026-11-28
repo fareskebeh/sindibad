@@ -1,5 +1,29 @@
 # Native Android verification
 
+## Version 0.12.0 release readiness audit (#15)
+
+Run from `Grade6/Android` with `ANDROID_HOME=/home/mx/Android/Sdk`:
+
+```sh
+for p in "farm farm" "music tunes" "science lab" "social atlas" "art studio" "english english"; do node tools/import-island.mjs $p; done
+for p in "music tunes" "science lab" "social atlas" "english english" "art studio"; do node tools/import-quests.mjs $p; done
+node tools/import-places.mjs; node tools/import-math.ts; node tools/import-review.ts
+git status --short                     # nothing changed
+node tools/parity-report.mjs           # exit 0: 5 known gaps (stickers), no new ones
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
+$ANDROID_HOME/build-tools/37.0.0/aapt2 dump permissions app/build/outputs/apk/release/app-release-unsigned.apk
+python3 -c "import yaml; yaml.safe_load(open('../../../../../../.github/workflows/grade6-android.yml'))"
+./gradlew --stop
+```
+
+- Every importer rerun left every JSON, generated Kotlin file and test resource byte-for-byte unchanged. The parity report matched all quests, steps, step kinds, places, review questions, farm tables and 3D reachability of the six subject islands; its only gaps are the farm, music, Arabic, math and treasure stickers (30 of 54), which are documented. No lesson content changed.
+- The local JVM suite passed **192 tests** with zero failures and zero skipped (170 before). `SaveFixturesTest` (18): saves in the shape of 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.10 and 0.11 decode with their progress and round-trip; rewards stay idempotent on five migrated saves; eight corrupt or foreign documents are refused; a corrupt document is left on disk after a failed update; a profile at every limit is 265,546 bytes (four: 1,062,066), under the 384 KB budget. `ProcessRecreationTest` (4): a view model rebuilt from a copy of its saved state restores the screen, back history, island and the quest at the same step, and a lesson session; damaged or stale saved values go home without crashing; the saved history is bounded at 40.
+- Debug lint completed with **zero errors** and 11 warnings, all of kinds already there (dependency and plugin versions, the ChromeOS ABI note). Lint's accessibility category reported nothing (its checks target XML views); the accessibility findings come from a static source audit (RELEASE-READINESS.md §2).
+- The debug and unsigned release builds passed (version 0.12.0, code 12). `app-debug.apk` is 60,154,253 bytes (57.4 MiB) and `app-release-unsigned.apk` 24,488,609 bytes (23.4 MiB), the same lengths as 0.11.0 because of the aligned zip layout (the dex grew by about 1.8 KB; new SHA-256). Breakdown in RELEASE-READINESS.md §6.
+- `aapt2 dump permissions` on both APKs: only AndroidX's own `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`; no INTERNET.
+- The CI workflow was checked with `yaml.safe_load` and by running its importer, diff and permission commands locally; it has not run on GitHub.
+- No device, emulator or UI run happened. The credits screen, the accessibility fixes (48 dp targets, HELLO sign at 320 dp, switch reading, globe ✕ label), the speech change, cache trimming, rotation and process death on a phone, every runtime budget (cold start, memory, frame rate) and full parity are **not** verified. The owner's step-by-step list is [PHONE-CHECKLIST.md](PHONE-CHECKLIST.md).
+
 ## Version 0.11.0 3D sea voyage and walkable islands (#8)
 
 Run from `Grade6/Android` with `ANDROID_HOME=/home/mx/Android/Sdk`:

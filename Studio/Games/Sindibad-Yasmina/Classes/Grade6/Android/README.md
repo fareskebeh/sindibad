@@ -5,7 +5,57 @@ API 37. No WebView, JavaScript runtime, HTML lesson rendering or transpiled
 web game. Progress is tracked in [#3](https://github.com/shibl/sindibad/issues/3)
 through real GitHub sub-issues assigned to `sam-a1a`.
 
-This is an incremental native implementation; full website parity remains in the tracker.
+This is an incremental native implementation. **Full website parity is not
+claimed**: it waits for every feature issue to be finished and for the owner's
+phone acceptance ([docs/PHONE-CHECKLIST.md](docs/PHONE-CHECKLIST.md)), which has
+not happened yet. Nothing in this app has been run on a phone or emulator by
+the developers.
+
+## Status by issue (0.12.0)
+
+What each issue delivered natively, and what is still missing, gathered from the
+«Not yet» notes below and the release audit
+([docs/RELEASE-READINESS.md](docs/RELEASE-READINESS.md)).
+
+| Issue | Delivered | Still missing |
+| --- | --- | --- |
+| 0.2 base | Profiles, Arabic (149 bank entries) and math (167) topics, review, guardians, shop, treasure and certificate | Unfinished lessons are not a durable resume after a force-stop; Arabic, math and treasure stickers |
+| #9 farm | The seven quests in a native farm scene, harvests, orders, decorations, helpers | Farm levels beyond a number, farm stickers, helper voices, the ship's sailing animation after a sale, crops in 3D |
+| #10 music | Ten quests: piano, staff, rhythm, drum, glasses, measure games; the synth | Music stickers, the web's room echo; black piano keys are about 32 dp wide |
+| #11 science | Seventeen quests with native experiment pictures; the sticker album page | Experiment sounds; the lighthouse beam; large text inside pictures; the full album across islands |
+| #12 atlas | Twenty-five quests with maps and timelines; the globe and its two games | The perspective three.js-style globe (native one is orthographic, unlit); large text inside maps; sounds beyond right/wrong/finish |
+| #14 English | Twenty-four quests, ten language games, word cards, word book, offline speech | The parrot's flying and the web's sound effects |
+| #13 art | Twenty-five quests, ten art games, the easel «مرسمي» with saved drawings, the gallery | The brush's animations and the web's sound effects |
+| #8 3D | The 3D sea voyage and six walkable 3D islands (Filament) with a 2D fallback | A 3D hero, occlusion of the hero and labels, ship's wake/flag/lanterns, night and sunset, the web's walkers, sparkles and golden arrow |
+| #15 release readiness | Parity report, importer-freshness and parity CI, save fixtures 0.2→0.11, process-death tests, accessibility fixes, credits screen, packaging docs and phone checklist (0.12.0) | Every runtime budget (start time, memory, frame rate) and every visual/TalkBack check needs the owner's phone; owner decisions in RELEASE-READINESS.md §10 |
+
+The automated parity report (`node tools/parity-report.mjs`) finds every web
+quest, step, place and review question of the six subject islands in the app;
+its only gaps are the stickers of the farm, music, Arabic, math and treasure
+regions.
+
+## Version 0.12: release readiness (#15)
+
+- An audit of content parity and attribution, accessibility and 320 dp layouts,
+  lifecycle and process recreation, saves, offline use and permissions, APK
+  size and performance budgets: [docs/RELEASE-READINESS.md](docs/RELEASE-READINESS.md).
+- «عن الرحلة» is now an about-and-credits screen: the version, the draft
+  marking, the web's licence lines verbatim (Web/about.html), the bundled font's
+  licence text and the open-source libraries.
+- Fixes: 48 dp touch targets for piano keys, key gaps, farm plots and map taps;
+  a TalkBack label on the globe card's ✕; the HELLO sign fits at 320 dp;
+  settings switches read once; practice-card speech only uses an installed
+  offline voice and stops with the screen; cached art is released on memory
+  pressure; the saved back history is bounded and tolerates unknown screens.
+- Tests: old saves of every version from 0.2 to 0.11 decode
+  (`SaveFixturesTest`), corrupt saves are refused and kept, the save size
+  budget, and the view model rebuilt from saved state (`ProcessRecreationTest`).
+- CI (`.github/workflows/grade6-android.yml`) reruns every importer and fails on
+  any diff, runs the parity report, tests, lint, both APKs, checks that no
+  INTERNET permission is requested, and uploads both APKs.
+- Packaging, signing, versioning and adb install: [docs/PACKAGING.md](docs/PACKAGING.md).
+  An optional release signing config reads a keystore from Gradle properties or
+  environment variables; none is committed.
 
 ## Grade 6 island travel
 
@@ -490,7 +540,8 @@ The checked-in wrapper is Gradle **9.8.2**, with its official distribution
 SHA-256. `assembleDebug` creates the installable, debug-signed APK at
 `app/build/outputs/apk/debug/app-debug.apk`. It does not install or launch
 anything. `:app:assembleRelease` creates an optimized **unsigned** release
-APK; production signing is not configured.
+APK, or a signed one when a release keystore is given outside the repository
+([docs/PACKAGING.md](docs/PACKAGING.md)).
 
 The owner reserved all phone/UI playtesting for later. No emulator,
 instrumentation test, game launch, browser gameplay or device install was
