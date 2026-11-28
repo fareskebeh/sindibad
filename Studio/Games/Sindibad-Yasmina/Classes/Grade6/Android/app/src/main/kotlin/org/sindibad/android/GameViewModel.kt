@@ -38,6 +38,7 @@ data class AppUiState(
 )
 
 class GameViewModel(private val repository: GameRepository, private val saved: SavedStateHandle) : ViewModel() {
+    companion object { const val MAX_HISTORY = 40 }
     private val json = GameRepository.json
     private val restoredSession = saved.get<String>("session")?.let {
         runCatching { json.decodeFromString<LessonSession>(it) }.getOrNull()
@@ -93,7 +94,8 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
     fun navigate(screen: Screen) {
         if (screen == mutable.value.screen) return
         val history = saved.get<ArrayList<String>>("history") ?: arrayListOf()
-        saved["history"] = ArrayList(history + mutable.value.screen.name)
+        // Bounded: the history is in the saved-state bundle, which must stay small (#15).
+        saved["history"] = ArrayList((history + mutable.value.screen.name).takeLast(MAX_HISTORY))
         setScreen(screen)
     }
     private fun setScreen(screen: Screen) {
@@ -104,7 +106,8 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
         val history = saved.get<ArrayList<String>>("history").orEmpty()
         if (history.isEmpty()) setScreen(Screen.Home) else {
             saved["history"] = ArrayList(history.dropLast(1))
-            setScreen(Screen.valueOf(history.last()))
+            // A name this version does not know (restored state from another build) goes home instead of crashing.
+            setScreen(runCatching { Screen.valueOf(history.last()) }.getOrDefault(Screen.Home))
         }
     }
     /** The ship moored at an island (or "home"). */

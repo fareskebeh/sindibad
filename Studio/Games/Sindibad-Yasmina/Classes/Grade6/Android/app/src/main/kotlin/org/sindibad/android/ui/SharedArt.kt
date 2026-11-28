@@ -15,10 +15,12 @@ import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private object ArtCache {
+internal object ArtCache {
     val bitmaps = object : LruCache<String, Bitmap>(12 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
+    /** The system asks for memory back (app in the background, or a low-memory phone): drop the cached art (#15). */
+    fun trim() = bitmaps.evictAll()
 }
 
 /** Only exported bitmap assets cross into the native app; no web engine dependency. */
