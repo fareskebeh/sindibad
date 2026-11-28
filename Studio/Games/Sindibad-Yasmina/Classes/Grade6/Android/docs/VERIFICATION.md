@@ -1,5 +1,21 @@
 # Native Android verification
 
+## Version 0.11.0 3D sea voyage and walkable islands (#8)
+
+Run from `Grade6/Android` with `ANDROID_HOME=/home/mx/Android/Sdk`:
+
+```sh
+node tools/import-places.mjs
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+./gradlew :app:assembleRelease
+```
+
+- The importer wrote only `islands/places.json` (the six islands' terraces, paths, places, props and cameras from the web); rerunning it leaves the file byte-for-byte unchanged. No lesson content changed.
+- The local JVM suite passed 170 tests with zero failures and zero skipped (148 before). `PlacesTest` (5): the six layouts load once each; every model is a shared GLB; every place maps to real quests of its island and every quest to one place; places stand on their terrace; terrace heights step as the web's do. `IsleWorldTest` (17): each island's path graph is connected and reaches every place; T-junctions, gaps and crossings join; walking arrives and the camera follows; calm arrives at once; taps on a landmark and on the ground; the camera's pan, zoom limits, easing and glide; screen/ground projection round trip; low-RAM thresholds and lite props; the island → place → quest map; the sea berth, voyage timing, view tilt limits and the whale's cycle.
+- Debug lint completed with zero errors and 11 warnings, all of kinds already there (dependency and plugin versions, the ChromeOS ABI note); the old `AutoboxingStateCreation` hints in `Sea3DMap.kt` are gone with its rewrite.
+- The debug and unsigned release builds passed. `app-debug.apk` is 60,154,253 bytes (57.4 MiB; +6,452,054 bytes over 0.10.0). `app-release-unsigned.apk` is 24,488,609 bytes (23.4 MiB; +5,864,565 bytes). The growth is the 84 island GLB models (56.9 MB raw, about 6 MB compressed).
+- No device, emulator or UI run happened. Filament rendering, the models' look, frame rate and memory on a budget phone, lifecycle release (leaving and re-entering islands, rotation, backgrounding), touch gestures, label placement, RTL labels, calm mode and the TalkBack fallback are verified only by source, JVM tests and build. They need the owner's phone check: sail to each island, walk to three landmarks and start a quest from each card, rotate and background the app on an island, turn on calm mode and TalkBack, and if possible try a 2-3 GB phone.
+
 ## Version 0.10.0 art island build (#13)
 
 Run from `Grade6/Android` with `ANDROID_HOME=/home/mx/Android/Sdk`:

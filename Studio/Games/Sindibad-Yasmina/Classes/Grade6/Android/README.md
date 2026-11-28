@@ -9,9 +9,66 @@ This is an incremental native implementation; full website parity remains in the
 
 ## Grade 6 island travel
 
-All nine islands can be visited in any order on the native map. Tap a destination in 3D to move the hero on its shore, then enter its lessons. The flat list opens the activities directly. Treasure is playable on a fresh profile and its certificate is awarded for passing the review.
+All nine islands can be visited in any order on the native map. Tap an island (or its name) in 3D: the ship sails there and the island opens. The six subject islands open as walkable 3D islands whose landmarks lead to their quests; the port, the Arabic/math islands and the treasure open their native screens. The flat list (2D, and always with TalkBack) opens the activities directly. Treasure is playable on a fresh profile and its certificate is awarded for passing the review.
 
 The six subject ports cover 7 farm lessons, 10 music lessons, 17 science lessons, 25 Atlas lessons, 25 art lessons and 24 English units. The native app plays the farm's seven quests in a native scene with harvests and ship orders, the music island's ten quests with its piano, staff, rhythm, drum and glasses games, the science island's seventeen quests with their native experiment pictures, the atlas island's twenty-five quests with native maps and timelines, a native globe with country cards and its two games, the English island's twenty-four quests with its ten language games, word cards and word book, the art island's twenty-five quests with its ten art games, a free easel «مرسمي» with saved drawings and the gallery wall, subject practice, and offline English speech when a local voice is available. The [tracker](https://github.com/shibl/sindibad/issues/3) records outstanding specialized activities and owner phone acceptance.
+
+## Version 0.11: sailing the 3D sea and walking the six islands (#8)
+
+**Rendering stack, validated.** Filament 1.77.3 with gltfio, called from
+Kotlin, stays the 3D engine (chosen in 0.3; kept after this issue):
+
+- It is Google's native, physically based renderer for Android, maintained,
+  Apache-2.0, ships as AARs from Maven Central, and loads the shared GLB
+  models directly, the same files the web and iOS use. Its gltfio ubershaders
+  cover the models' materials, so no hand-compiled material is bundled.
+- No WebView, JavaScript or HTML; nothing is downloaded at run time.
+- Alternatives weighed: SceneView/ARCore wraps Filament and adds size and
+  AR features we do not need; a hand-written OpenGL ES renderer would need
+  our own glTF loader and shaders; Unity/Godot would add an engine runtime
+  of tens of MB and a second toolchain.
+- Budget phones (Android's low-RAM flag, or an app memory class of 192 MB
+  or less): the picture is drawn at 70% of the screen's pixels and scaled
+  up, at most 20 frames a second (30 otherwise), no MSAA, only the web's
+  `lite` props and no drifting mist. Every phone draws a frame only when
+  something moved, and nothing while the screen is paused.
+- Fallback: if Filament fails to start or load, the app returns to the
+  flat sea list or the island's 2D place screen, which stay complete; the
+  **2D** button and TalkBack use them too.
+
+**The sea.** A tap on an island or its label sails the dhow there along a
+curve (0.8 to 2.8 s, as the web), then opens it; the ship waits at that
+island when you come back. Dragging tilts the view a little and it eases back.
+Distance haze, the whale surfacing near the port every 16 s, gulls, and
+clouds over locked islands (none are locked in grade 6).
+
+**The islands.** The farm, music, science, atlas, art and English islands
+are walkable 3D scenes built from the web's layouts (`islands/places.json`,
+imported by `tools/import-places.mjs`): terraces, paths, every landmark and
+prop at its place and turn, and the helper trotting after the hero. The
+farm's ground (beach, grass plateau, cliff, six soil fields) is drawn natively.
+Tap the ground to walk along the paths; the camera follows; drag to pan,
+pinch to zoom, flick to glide. Each landmark has an Arabic label (a button
+of at least 48 dp, with its progress; the next one to visit is golden). Tap
+it to walk there; on arrival a card lists its quests with start and review
+buttons. The farm's cards open the farm screen at that place. «📋 قائمة الأماكن»
+opens the island's 2D screen, «⛵ البحر» goes back to sea.
+
+- Lifecycle: each 3D screen creates its own Filament engine and destroys
+  every entity, asset, material and buffer when it leaves; frames stop
+  when the app is not resumed.
+- Calm mode: no camera swoops or sailing (moves are instant), no idle
+  bobbing, whale, gulls or drifting mist.
+- TalkBack: the 3D views are skipped; the labelled flat lists are used.
+- Walking, routing, the camera, voyages and the budget rules are pure
+  Kotlin in `domain/isle/` and `ui/sea/SeaLayout.kt`, with JVM tests.
+- APK: all 84 island models are bundled; the debug APK grew by about 6 MB.
+- Not done: the hero is a 2D sprite over the 3D view (there is no hero
+  model) and is not hidden behind buildings, nor are the labels; no ship's
+  wake, flag or lanterns; no night or sunset looks; the web's walkers,
+  sparkles and 3D golden arrow are not drawn (the next place's label is
+  golden instead); the farm's crops are not drawn in 3D (they grow on the
+  farm screen); nothing here has run on a phone or emulator yet.
 
 ## Version 0.10: the art island, its art games, easel and gallery (#13)
 
@@ -368,7 +425,7 @@ The six subject ports cover 7 farm lessons, 10 music lessons, 17 science lessons
 - Only the 13 models the sea needs are bundled (`copySharedModels` in
   `app/build.gradle.kts`), and native libraries ship for 64-bit ARM phones only
   (arm64-v8a). Debug APK: about 47 MB (was 38 MB).
-- Not yet: islands to walk on in 3D, night and sunset looks, the whale.
+- Not yet (in 0.3): islands to walk on in 3D, night and sunset looks, the whale. 0.11 adds the islands and the whale.
 
 ## Available in 0.2
 
@@ -405,7 +462,7 @@ The six subject ports cover 7 farm lessons, 10 music lessons, 17 science lessons
 In 0.2 six specialized islands were marked as coming soon. Native 3D, those
 subject games, stickers, scheduled review and the full family dashboard
 remain in the tracker. Review in this slice has no timers or daily pressure.
-Since 0.3 the map is a 3D sea (above); the island screens themselves are not 3D yet.
+Since 0.3 the map is a 3D sea; since 0.11 the six subject islands are walkable in 3D (above).
 
 ## Shared artwork
 
