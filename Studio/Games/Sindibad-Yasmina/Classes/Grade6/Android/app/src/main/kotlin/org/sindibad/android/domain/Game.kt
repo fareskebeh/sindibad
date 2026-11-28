@@ -42,6 +42,8 @@ data class Profile(
     val englishSeen: List<String> = emptyList(),
     /** The word book's flash cards: the longest run of right cards (web: save.world.english.best). */
     val wordCardsBest: Int = 0,
+    /** «مرسمي»: drawings saved on this device, oldest first (Artwork's compact strokes; the web keeps none). */
+    val artworks: List<org.sindibad.android.domain.art.Artwork> = emptyList(),
 ) {
     val totalStars get() = topics.values.sumOf { it.stars }
     fun starsIn(region: String) = topics.filterKeys { it.startsWith("$region-") || (region == "treasure" && it == "review-treasure") }.values.sumOf { it.stars }

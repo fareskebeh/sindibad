@@ -397,7 +397,7 @@ private fun OrderView(step: Order, state: StepState, kit: QuestKit, act: QuestAc
                     if (k == state.part && !state.done) kit.orderPlaced(step, k, k == step.items.lastIndex)
                     act.tap(k.toString())
                 }) {
-                step.icons?.getOrNull(k)?.let { Text(it, fontSize = 26.sp) }
+                step.icons?.getOrNull(k)?.let { if (kit.hasArt(it)) kit.Art(it, Modifier.size(36.dp)) else Text(it, fontSize = 26.sp) }
                 kit.OrderChip(step, k)
             }
         }

@@ -112,9 +112,9 @@ fun SindibadApp(vm: GameViewModel) {
                             Screen.Science -> ScienceIsland(state.store.active ?: return@Box, vm)
                             Screen.Atlas -> AtlasIsland(state.store.active ?: return@Box, vm)
                             Screen.Globe -> GlobeScreen(state.store.active ?: return@Box, vm)
-                            Screen.Art -> SubjectIsland("art", state.store.active ?: return@Box, vm::startTopic) {
-                                PaintingStudio(state.store.active ?: return@SubjectIsland, vm::savePainting)
-                            }
+                            Screen.Art -> org.sindibad.android.ui.art.ArtIsland(state.store.active ?: return@Box, vm)
+                            Screen.Easel -> org.sindibad.android.ui.art.EaselScreen(state.store.active ?: return@Box, vm)
+                            Screen.ArtGallery -> org.sindibad.android.ui.art.ArtGalleryScreen(state.store.active ?: return@Box, vm)
                             Screen.English -> EnglishIsland(state.store.active ?: return@Box, vm)
                             Screen.WordBook -> WordBookScreen(state.store.active ?: return@Box, vm)
                             Screen.Farm -> FarmIsland(state.store.active ?: return@Box, vm)
@@ -134,7 +134,8 @@ fun SindibadApp(vm: GameViewModel) {
             if (exitQuest) AlertDialog(
                 onDismissRequest = { exitQuest = false },
                 title = { Text("العودة إلى الجزيرة؟") },
-                text = { Text(if (state.quest?.island == "social") "لا بأس! نكمل الرحلة متى شئت. 🧭 تبقى خطوتك محفوظة ما دام التطبيق يذكرها، وتُحفظ النجوم وشعاع البوصلة عند إكمال الدرس."
+                text = { Text(if (state.quest?.island == "art") "لا بأس! نكمل الرسم متى شئت. 🖌️ تبقى خطوتك محفوظة ما دام التطبيق يذكرها، وتُحفظ النجوم واللوحة في الرواق عند إكمال الدرس."
+                    else if (state.quest?.island == "social") "لا بأس! نكمل الرحلة متى شئت. 🧭 تبقى خطوتك محفوظة ما دام التطبيق يذكرها، وتُحفظ النجوم وشعاع البوصلة عند إكمال الدرس."
                     else "لا بأس! نكمل الدرس متى شئت. 🎵 تبقى خطوتك محفوظة ما دام التطبيق يذكرها، وتُحفظ النجوم والنوتة الذهبية عند إكمال الدرس.") },
                 confirmButton = { TextButton(onClick = { exitQuest = false; vm.back() }) { Text("العودة") } },
                 dismissButton = { TextButton(onClick = { exitQuest = false }) { Text("أكمل الدرس") } },
@@ -171,6 +172,8 @@ private fun AppBar(state: AppUiState, vm: GameViewModel, back: () -> Unit) {
         Screen.Science -> "جزيرة العلوم"
         Screen.Atlas -> "جزيرة الأطلس"
         Screen.Art -> "جزيرة الألوان"
+        Screen.Easel -> "🖌️ مرسمي"
+        Screen.ArtGallery -> "🖼️ رواق اللوحات"
         Screen.English -> "جزيرة Hello"
         Screen.WordBook -> "📖 دفتر كلماتي"
         Screen.Farm -> "مزرعتي السعيدة"
@@ -386,10 +389,9 @@ private fun FlatSeaMap(profile: Profile, onIsland: (Island) -> Unit) {
 }
 
 @Composable
-private fun SubjectIsland(region: String, profile: Profile, open: (String) -> Unit, workshop: (@Composable () -> Unit)? = null) {
+private fun SubjectIsland(region: String, profile: Profile, open: (String) -> Unit) {
     val island = islands.first { it.id == region }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (workshop != null) item { workshop() }
         item {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 SharedArt("islands/${island.art}", null, Modifier.height(150.dp))

@@ -241,12 +241,14 @@ internal fun IslandQuest(state: org.sindibad.android.AppUiState, vm: GameViewMod
     val science = run.island == "science"
     val atlas = run.island == "social"
     val english = run.island == "english"
+    val art = run.island == "art"
     // The English voice is only made for the English island (and released when the screen stops).
     val voice = if (english) rememberEnglishVoice(prefs.sound) else null
     val kit: QuestKit = remember(engine, book, prefs.calm, voice) {
         when {
             science -> ScienceKit(engine, book, scope, prefs.calm)
             atlas -> AtlasKit(engine, scope, prefs.calm)
+            art -> org.sindibad.android.ui.art.ArtKit(engine, scope, prefs.calm)
             voice != null -> EnglishKit(engine, book, scope, prefs.calm, voice, vm::toggleWord)
             else -> MusicKit(engine, book, scope)
         }
@@ -257,7 +259,7 @@ internal fun IslandQuest(state: org.sindibad.android.AppUiState, vm: GameViewMod
     }
     LaunchedEffect(run.id, run.finished) { if (run.finished && state.questReward?.runId != run.id) vm.saveQuest() }
     QuestScreen(run, book, kit, prefs, state.questReward, nextAfter(book, profile, run),
-        helperFace = { mood, m -> when { science -> RobotHelper(mood, m); atlas -> StarHelper(mood, m); english -> ParrotHelper(mood, m); else -> NoteHelper(mood, m) } },
+        helperFace = { mood, m -> when { science -> RobotHelper(mood, m); atlas -> StarHelper(mood, m); english -> ParrotHelper(mood, m); art -> org.sindibad.android.ui.art.BrushHelper(mood, m); else -> NoteHelper(mood, m) } },
         act = QuestActions(vm::questTap, vm::questDrum, vm::questUndo), next = vm::questNext, close = vm::back, saveAgain = vm::saveQuest, busy = state.busy)
 }
 

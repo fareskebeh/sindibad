@@ -19,8 +19,9 @@ import org.sindibad.android.domain.quest.*
 import org.sindibad.android.domain.english.*
 import java.util.UUID
 import kotlin.random.Random
+import org.sindibad.android.domain.art.saveArtwork
 
-enum class Screen { English, WordBook, Art, Atlas, Science, Home, Voyages, Sea, Music, Farm, Arabic, Math, Treasure, Review, Shop, Certificate, Lesson, Quest, Journey, Settings, Profiles, About, Globe }
+enum class Screen { English, Easel, ArtGallery, WordBook, Art, Atlas, Science, Home, Voyages, Sea, Music, Farm, Arabic, Math, Treasure, Review, Shop, Certificate, Lesson, Quest, Journey, Settings, Profiles, About, Globe }
 
 data class AppUiState(
     val loading: Boolean = true, val store: GameStore = GameStore(),
@@ -242,10 +243,13 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
     }
     /** The flash cards' run of right cards: the best is kept. */
     fun cardStreak(streak: Int) = updateFarm { store, id -> store.updateProfile(id) { p -> p.cardStreak(streak) } }
-    fun savePainting(id: String, pixels: List<Int>) = transact {
-        val profileId = mutable.value.store.activeId ?: return@transact
-        require(pixels.size == 64 && pixels.all { it in 0..11 })
-        repository.update { it.updateProfile(profileId) { profile -> profile.copy(gallery = profile.gallery + (id to pixels)) } }
+    /** «مرسمي»: saves a drawing (a new one, or over the same id); refused once the profile keeps [Easel.MAX_WORKS]. */
+    fun saveArtwork(id: String, data: String) = updateFarm { store, profileId ->
+        store.updateProfile(profileId) { p -> p.saveArtwork(org.sindibad.android.domain.art.Artwork(id, data)) }
+    }
+    /** Deletes one of the child's own drawings (an easel drawing or an old 8 × 8 painting). */
+    fun deleteArtwork(id: String) = updateFarm { store, profileId ->
+        store.updateProfile(profileId) { p -> p.copy(artworks = p.artworks.filterNot { it.id == id }, gallery = p.gallery - id) }
     }
     fun buy(id: String) = transact {
         val profileId = mutable.value.store.activeId ?: return@transact
