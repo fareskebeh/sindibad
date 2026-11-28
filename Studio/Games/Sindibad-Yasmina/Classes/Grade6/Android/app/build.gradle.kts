@@ -12,8 +12,8 @@ android {
         applicationId = "org.sindibad.android"
         minSdk = 33
         targetSdk = 37
-        versionCode = 11
-        versionName = "0.11.0"
+        versionCode = 12
+        versionName = "0.12.0"
         // 64-bit ARM phones only: Filament's native 3D libraries are about
         // 6 MB per processor type, and 32-bit and x86 phones are rare.
         ndk { abiFilters += listOf("arm64-v8a") }
@@ -23,8 +23,21 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // Release signing (docs/PACKAGING.md): only when a keystore is given outside the repository, as Gradle
+    // properties (~/.gradle/gradle.properties or -P) or environment variables. Without one, assembleRelease
+    // still builds app-release-unsigned.apk. Keystores and passwords are never committed (*.jks, *.keystore
+    // are ignored).
+    fun secret(property: String, env: String) = providers.gradleProperty(property).orElse(providers.environmentVariable(env)).orNull
+    val releaseStore = secret("sindibad.storeFile", "SINDIBAD_STORE_FILE")
+    if (releaseStore != null) signingConfigs.create("release") {
+        storeFile = file(releaseStore)
+        storePassword = secret("sindibad.storePassword", "SINDIBAD_STORE_PASSWORD")
+        keyAlias = secret("sindibad.keyAlias", "SINDIBAD_KEY_ALIAS")
+        keyPassword = secret("sindibad.keyPassword", "SINDIBAD_KEY_PASSWORD")
+    }
     buildTypes {
         release {
+            if (releaseStore != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
