@@ -92,19 +92,12 @@ fun SindibadApp(vm: GameViewModel) {
                             Screen.Home -> Home(state, vm)
                             Screen.Profiles -> Profiles(state, vm)
                             Screen.Voyages -> Voyages { vm.navigate(Screen.Sea) }
-                            Screen.Sea -> SeaMap(state.store.active ?: return@Box, prefs.calm) { region ->
-                                vm.navigate(when (region) {
-                                    "arabic" -> Screen.Arabic
-                                    "music" -> Screen.Music
-                                    "science" -> Screen.Science
-                                    "social" -> Screen.Atlas
-                                    "art" -> Screen.Art
-                                    "english" -> Screen.English
-                                    "farm" -> Screen.Farm
-                                    "math" -> Screen.Math
-                                    "treasure" -> Screen.Treasure
-                                    else -> error("Unknown island $region")
-                                })
+                            Screen.Sea -> SeaMap(state.store.active ?: return@Box, prefs.calm, state.shipAt, vm)
+                            Screen.Isle -> org.sindibad.android.ui.isle.Isle3D(state.isle ?: return@Box, state.store.active ?: return@Box, vm) {
+                                // No 3D here: the island's own list screen instead.
+                                val region = state.isle
+                                vm.back()
+                                if (region != null) vm.openIslandScreen(region)
                             }
                             Screen.Arabic -> SubjectIsland("arabic", state.store.active ?: return@Box, vm::startTopic)
                             Screen.Music -> MusicIsland(state.store.active ?: return@Box, vm)
@@ -168,6 +161,7 @@ private fun AppBar(state: AppUiState, vm: GameViewModel, back: () -> Unit) {
         Screen.Home -> "رحلات سندباد وياسمينة"
         Screen.Voyages -> "خريطة الرحلات"
         Screen.Sea -> "بحر الصف السادس"
+        Screen.Isle -> state.isle?.let { org.sindibad.android.content.Places.of(it)?.title } ?: "جزيرة"
         Screen.Music -> "جزيرة الأنغام"
         Screen.Science -> "جزيرة العلوم"
         Screen.Atlas -> "جزيرة الأطلس"
@@ -313,35 +307,35 @@ private fun Voyages(open: () -> Unit) {
     }
 }
 
-/** The sea in 3D (issue #8), or the flat list of islands on phones that cannot draw 3D, or by choice. */
+/**
+ * The sea in 3D (issue #8): tapping an island sails the ship there, then walks its 3D island
+ * (the six quest islands) or opens its screen. The flat list of islands on phones that cannot
+ * draw 3D, by choice, or with TalkBack on (then each island opens its labelled list screen).
+ */
 @Composable
-private fun SeaMap(profile: Profile, calm: Boolean, openIsland: (String) -> Unit) {
+private fun SeaMap(profile: Profile, calm: Boolean, shipAt: String, vm: GameViewModel) {
     var selected by remember { mutableStateOf<Island?>(null) }
     var flat by rememberSaveable { mutableStateOf(false) }
     var failed by rememberSaveable { mutableStateOf(false) }
-    var landingId by rememberSaveable { mutableStateOf<String?>(null) }
-    val landing = islands.firstOrNull { it.id == landingId }
-    if (landing != null) {
-        BackHandler { landingId = null }
-        Box(Modifier.fillMaxSize()) {
-            Sea3DMap(profile, calm, {}, onFailed = { failed = true; landingId = null }, landing = landing)
-            Row(Modifier.align(Alignment.BottomCenter).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GoldButton("العودة إلى البحر") { landingId = null }
-                GoldButton(landing.name) {
-                    landingId = null
-                    if (landing.nativeReady) openIsland(landing.id) else selected = landing
-                }
-            }
+    val quality = org.sindibad.android.ui.isle.rememberQuality(calm)
+    val talkBack = org.sindibad.android.ui.isle.rememberTouchExploration()
+    val onIsland: (Island) -> Unit = { island ->
+        vm.moor(island.id)
+        when {
+            !island.nativeReady -> selected = island
+            !flat && !failed && !talkBack && org.sindibad.android.content.Places.of(island.id) != null -> vm.openIsle(island.id)
+            else -> vm.openIslandScreen(island.id)
         }
-        return
     }
-    val onIsland: (Island) -> Unit = { island -> if (!flat && !failed) landingId = island.id else if (island.nativeReady) openIsland(island.id) else selected = island }
     Box(Modifier.fillMaxSize()) {
-        if (flat || failed) FlatSeaMap(profile, onIsland)
-        else Sea3DMap(profile, calm, onIsland, onFailed = { failed = true })
-        if (!failed) Surface(onClick = { flat = !flat }, color = Paper, shape = RoundedCornerShape(50),
-            shadowElevation = 2.dp, modifier = Modifier.align(Alignment.TopStart).padding(12.dp)) {
-            Text(if (flat) "3D" else "2D", Modifier.padding(horizontal = 14.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge)
+        if (flat || failed || talkBack) FlatSeaMap(profile, onIsland)
+        else Sea3DMap(profile, calm, quality, shipAt, onIsland, onFailed = { failed = true })
+        if (!failed && !talkBack) Surface(onClick = { flat = !flat }, color = Paper, shape = RoundedCornerShape(50),
+            shadowElevation = 2.dp, modifier = Modifier.align(Alignment.TopStart).padding(12.dp)
+                .semantics { contentDescription = if (flat) "الخريطة ثلاثية الأبعاد" else "قائمة الجزر" }) {
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                Text(if (flat) "3D" else "2D", style = MaterialTheme.typography.labelLarge)
+            }
         }
     }
     selected?.let { island ->

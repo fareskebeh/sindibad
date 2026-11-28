@@ -21,7 +21,7 @@ import java.util.UUID
 import kotlin.random.Random
 import org.sindibad.android.domain.art.saveArtwork
 
-enum class Screen { English, Easel, ArtGallery, WordBook, Art, Atlas, Science, Home, Voyages, Sea, Music, Farm, Arabic, Math, Treasure, Review, Shop, Certificate, Lesson, Quest, Journey, Settings, Profiles, About, Globe }
+enum class Screen { English, Easel, ArtGallery, WordBook, Art, Atlas, Science, Home, Voyages, Sea, Music, Farm, Arabic, Math, Treasure, Review, Shop, Certificate, Lesson, Quest, Journey, Settings, Profiles, About, Globe, Isle }
 
 data class AppUiState(
     val loading: Boolean = true, val store: GameStore = GameStore(),
@@ -29,6 +29,12 @@ data class AppUiState(
     /** The island quest being played (music…), kept like a lesson session; its reward once saved. */
     val quest: QuestRun? = null, val questReward: QuestReward? = null,
     val busy: Boolean = false, val error: String? = null,
+    /** The 3D island being walked (a region with a layout in content/Places), for [Screen.Isle]. */
+    val isle: String? = null,
+    /** Where the ship is moored on the sea: "home" or an island's id. */
+    val shipAt: String = "home",
+    /** A farm place the 3D farm asked the farm screen to open (consumed once). */
+    val farmFocus: String? = null,
 )
 
 class GameViewModel(private val repository: GameRepository, private val saved: SavedStateHandle) : ViewModel() {
@@ -43,6 +49,8 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
         session = restoredSession,
         quest = restoredQuest,
         questReward = saved.get<String>("questReward")?.let { runCatching { json.decodeFromString<QuestReward>(it) }.getOrNull() },
+        isle = saved.get<String>("isle"),
+        shipAt = saved.get<String>("shipAt") ?: "home",
     ))
     val ui = mutable.asStateFlow()
     private var loadJob: Job? = null
@@ -60,6 +68,7 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
                     if (mutable.value.screen == Screen.Lesson && mutable.value.session == null) goHome()
                     if (mutable.value.quest?.profileId.let { it != null && it != store.activeId }) setQuest(null)
                     if (mutable.value.screen == Screen.Quest && mutable.value.quest == null) goHome()
+                    if (mutable.value.screen == Screen.Isle && mutable.value.isle == null) goHome()
                 }
             } catch (cancel: CancellationException) {
                 throw cancel
@@ -98,6 +107,26 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
             setScreen(Screen.valueOf(history.last()))
         }
     }
+    /** The ship moored at an island (or "home"). */
+    fun moor(id: String) { saved["shipAt"] = id; mutable.update { it.copy(shipAt = id) } }
+
+    /** Walk an island in 3D (issue #8): island → place → quest. */
+    fun openIsle(region: String) {
+        saved["isle"] = region
+        mutable.update { it.copy(isle = region) }
+        navigate(Screen.Isle)
+    }
+
+    /** An island's own (2D) screen: the list of its places, the accessible and low-power way in. */
+    fun openIslandScreen(region: String) = navigate(screenOf(region))
+
+    /** The 3D farm's place opens on the farm screen. */
+    fun openFarmPlace(place: String) {
+        mutable.update { it.copy(farmFocus = place) }
+        navigate(Screen.Farm)
+    }
+    fun farmFocused() { mutable.update { it.copy(farmFocus = null) } }
+
     fun goHome() { saved["history"] = arrayListOf<String>(); setScreen(Screen.Home) }
     private fun setSession(session: LessonSession?) {
         saved["session"] = session?.let { json.encodeToString(it) }
@@ -259,4 +288,18 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
         val profileId = mutable.value.store.activeId ?: return@transact
         repository.update { it.updateProfile(profileId) { p -> p.wearCosmetic(slot, id) } }
     }
+}
+
+/** The screen of an island's own (2D) page. */
+fun screenOf(region: String) = when (region) {
+    "arabic" -> Screen.Arabic
+    "music" -> Screen.Music
+    "science" -> Screen.Science
+    "social" -> Screen.Atlas
+    "art" -> Screen.Art
+    "english" -> Screen.English
+    "farm" -> Screen.Farm
+    "math" -> Screen.Math
+    "treasure" -> Screen.Treasure
+    else -> error("Unknown island $region")
 }

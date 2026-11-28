@@ -98,6 +98,9 @@ internal fun FarmIsland(profile: Profile, vm: GameViewModel) {
         }
     }
 
+    // Arrived from the 3D farm (ui/isle/): open the place the hero walked to.
+    LaunchedEffect(Unit) { vm.ui.value.farmFocus?.let { place -> vm.farmFocused(); if (dialog == null) open(place) } }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         FarmHud(barn, book) { dialog = it }
