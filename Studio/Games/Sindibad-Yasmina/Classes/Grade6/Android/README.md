@@ -11,7 +11,58 @@ This is an incremental native implementation; full website parity remains in the
 
 All nine islands can be visited in any order on the native map. Tap a destination in 3D to move the hero on its shore, then enter its lessons. The flat list opens the activities directly. Treasure is playable on a fresh profile and its certificate is awarded for passing the review.
 
-The six subject ports cover 7 farm lessons, 10 music lessons, 17 science lessons, 25 Atlas lessons, 25 art lessons and 24 English units. The native app plays the farm's seven quests in a native scene with harvests and ship orders, the music island's ten quests with its piano, staff, rhythm, drum and glasses games, the science island's seventeen quests with their native experiment pictures, the atlas island's twenty-five quests with native maps and timelines, a native globe with country cards and its two games, the English island's twenty-four quests with its ten language games, word cards and word book, subject practice, saved paintings, and offline English speech when a local voice is available. The [tracker](https://github.com/shibl/sindibad/issues/3) records outstanding specialized activities and owner phone acceptance.
+The six subject ports cover 7 farm lessons, 10 music lessons, 17 science lessons, 25 Atlas lessons, 25 art lessons and 24 English units. The native app plays the farm's seven quests in a native scene with harvests and ship orders, the music island's ten quests with its piano, staff, rhythm, drum and glasses games, the science island's seventeen quests with their native experiment pictures, the atlas island's twenty-five quests with native maps and timelines, a native globe with country cards and its two games, the English island's twenty-four quests with its ten language games, word cards and word book, the art island's twenty-five quests with its ten art games, a free easel «مرسمي» with saved drawings and the gallery wall, subject practice, and offline English speech when a local voice is available. The [tracker](https://github.com/shibl/sindibad/issues/3) records outstanding specialized activities and owner phone acceptance.
+
+## Version 0.10: the art island, its art games, easel and gallery (#13)
+
+- «جزيرة الألوان» is a native island screen (`ui/art/ArtIsland.kt`) on the
+  English and atlas pattern: the helper ريشة (a little paintbrush drawn on a
+  Canvas; hello on the first visit, then «back» and the next quest), the
+  fifteen places of the web island grouped under the book's five units, each
+  with its quests, stars, the golden arrow and «🔁 راجع» (the old lessons
+  `art-<quest>` stay as each quest's review), the web's two extra place lines,
+  the gallery wall (a painting for each quest finished once, 25 in all; the
+  web's studio.ts reward lines), «🖌️ مرسمي», «🖼️ رواق اللوحات», and the
+  album's art page (six stickers). The map's art island opens it. The web's
+  3D island is not drawn; its places are cards.
+- The twenty-five quests come from `Web/worlds/grade6/studio.ts` through
+  `node tools/import-quests.mjs art studio` into `islands/art-quests.json`
+  (151 steps of 18 kinds) and `islands/art-pictures.json` (53 pictures, 37
+  paintings, 29 pattern tiles, the collage pieces, the butterfly's fold
+  stages, clay marks, tool icons and paints), written by
+  `tools/import-art.mjs`. SVG markup becomes path data and shape fields, never
+  HTML; the step icons that were inline SVG are named `svg:i0`… The art
+  sticker `palmyra` collides with the atlas sticker of the same id, so the
+  art one is stored as `art-palmyra` (same icon, name and fact). No lesson
+  wording changed.
+- **The ten art games, natively** (`domain/quest/ArtSteps.kt`,
+  `ArtGames.kt`, `domain/art/ArtRules.kt`, `ui/art/ArtKit.kt`), with the web's
+  rules and scores: mixing (pots into a bowl; a wrong pot makes mud), painting
+  regions (pick a colour, tap a region; exact hit-testing on the path, small
+  parts grown to 48 dp), perspective (find the vanishing point, the horizon,
+  three trees by size, the far colour), folding (tap the right fold line; a
+  short squash, none in calm mode), collage (pick a piece, glue it in its
+  slot), pattern (the next tile), the mirror grid, the gallery (find the
+  painting), the clay press (sunken or raised), and crafts (tools in order).
+  Every picture is drawn by `ui/art/ArtPicture.kt` from path data (Android
+  `Path`, cached), and each tapped picture also gives TalkBack one action per
+  part («لوّن الجزء n», «ألصق في المكان n», «اطوِ على الخطّ n», nine areas of
+  the street). The mirror grid keeps 48 dp cells and scrolls sideways on
+  narrow phones, starting at the mirror line.
+- **«مرسمي»** (`ui/art/Easel.kt`, `domain/art/Artwork.kt`): the web easel's
+  ten colours, three brushes, eraser, undo and new sheet, with free, mirror 🦋
+  and 8-fold mandala 🪷 modes and their guides. Finished strokes are kept in
+  one bitmap, freed when the screen closes. Unlike the web, a drawing can be
+  saved: «💾 احفظ في لوحاتي» keeps it in the profile (`Profile.artworks`) as
+  compact text (4 characters per point, at most 2,400 points, about 10 KB),
+  up to 12 drawings; old saves without drawings still open.
+- **«رواق اللوحات»** (`ui/art/ArtGallery.kt`): the 25 frames of the book's
+  paintings, lit as quests are finished, and «لوحاتي» with the child's own
+  drawings and the old 8 × 8 paintings of earlier versions (still decoded and
+  shown), each with «🗑️ احذف» that asks first. The old 8 × 8 painting card
+  (`PaintingStudio`) is gone.
+- Not yet: the web's 3D island, the brush's animations and the web's sound
+  effects beyond the right/wrong/finish tones.
 
 ## Version 0.9: the English island, its language games and word book (#14)
 

@@ -1,5 +1,21 @@
 # Native Android verification
 
+## Version 0.10.0 art island build (#13)
+
+Run from `Grade6/Android` with `ANDROID_HOME=/home/mx/Android/Sdk`:
+
+```sh
+node tools/import-quests.mjs art studio
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+./gradlew :app:assembleRelease
+```
+
+- The importer wrote only `islands/art-quests.json` (25 quests, 151 steps of 18 kinds, 15 places, 5 units, 6 stickers) and `islands/art-pictures.json` (53 pictures, 37 paintings, 29 tiles, collage pieces, fold stages, clay marks, 12 icons, paints). Rerunning `import-quests.mjs` for music (tunes), science (lab), social (atlas) and english, and `import-island.mjs` for farm, music (tunes), science (lab), social (atlas), art (studio) and english, left every other island JSON byte-for-byte unchanged in `git status`. No lesson wording changed: quest text, hints and sticker facts are the web's verbatim and a test fails if any HTML is left. One sticker id changed, not its text: the art `palmyra` sticker is stored as `art-palmyra` because the atlas already has a `palmyra` sticker. `art.json` (the old lessons, now the quests' review topics `art-<quest>`) is unchanged.
+- The local JVM suite passed 148 tests with zero failures and zero skipped (127 before). `ArtQuestTest` (15): the book decodes and all 25 quests reach 3 stars on three seeds; kinds, hints, no HTML; every picture, painting, tile, piece, mark and `svg:` icon a step names exists; stickers unique across islands; stars, the gallery's painting and a sticker once per quest; mixing (mud on a wrong pot), painting (picking first is not a miss, slips), the mirror grid, folding, patterns, perspective, collage, gallery/press/craft scoring, seeded orders. `EaselTest` (6): the drawing codec round-trips within 1/4095, a full drawing is under 10 KB of plain ASCII, damaged saves decode to nothing, close points are skipped and a full drawing stops growing, mirror and mandala copies, drawings kept per profile by id (empty or damaged refused, at most 12), saved and decoded through the repository, and an old save without drawings opens.
+- Debug lint completed with zero errors, 11 warnings and 2 hints, all of kinds that were already there (dependency and plugin versions, the ChromeOS ABI note, `AutoboxingStateCreation` in `Sea3DMap.kt`); the new code adds none.
+- The debug and unsigned release builds passed. `app-debug.apk` is 53,702,199 bytes (51.2 MiB). `app-release-unsigned.apk` is 18,624,044 bytes (17.8 MiB).
+- No device, emulator or UI run happened. The island screen, the ten art games' pictures and touch targets at 320/360 dp, the mirror grid's sideways scroll, the easel's drawing, guides, bitmap release and saving, the gallery and its delete dialog, TalkBack (part actions, the easel's «ارسم دائرة»/«ارسم خطّاً»), calm mode, sound, haptics and large text are verified only by source, JVM tests and build. They need the owner's phone check: play one quest of each art game, draw in each mode, save, reopen the app and delete a drawing, and repeat one painting quest with TalkBack.
+
 ## Version 0.9.0 English island build (#14)
 
 Run from `Grade6/Android` with `ANDROID_HOME=/home/mx/Android/Sdk`:

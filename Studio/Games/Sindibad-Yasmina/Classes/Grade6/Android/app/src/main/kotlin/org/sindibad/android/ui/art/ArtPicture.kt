@@ -1,5 +1,9 @@
 package org.sindibad.android.ui.art
 
+import androidx.core.graphics.withClip
+import androidx.core.graphics.withSave
+import androidx.core.graphics.withScale
+import androidx.core.graphics.withTranslation
 import android.graphics.DashPathEffect
 import android.graphics.Matrix
 import android.graphics.Paint
@@ -142,27 +146,27 @@ class ArtPainter(private val font: Typeface) {
         }
         if (s.part == "hit") return
         val o = s.o ?: 1.0
-        canvas.save()
-        s.m?.let { canvas.concat(matrixOf(it)) }
-        if (s.t != null) { words(canvas, s, look, o); canvas.restore(); return }
-        val path = ArtPaths.of(s.d ?: run { canvas.restore(); return })
-        path.fillType = if (s.eo) Path.FillType.EVEN_ODD else Path.FillType.WINDING
-        val f = fillOverride ?: argb(fillC)
-        if (f != null) {
-            fill.color = alpha(f, o * (s.fo ?: 1.0))
-            canvas.drawPath(path, fill)
-        } else if (fillC?.startsWith("url:") == true) {
-            patterns?.get(fillC!!.removePrefix("url:"))?.let { tile(canvas, path, it, look, o) }
+        canvas.withSave {
+            s.m?.let { concat(matrixOf(it)) }
+            if (s.t != null) { words(this, s, look, o); return@withSave }
+            val path = ArtPaths.of(s.d ?: return@withSave)
+            path.fillType = if (s.eo) Path.FillType.EVEN_ODD else Path.FillType.WINDING
+            val f = fillOverride ?: argb(fillC)
+            if (f != null) {
+                fill.color = alpha(f, o * (s.fo ?: 1.0))
+                drawPath(path, fill)
+            } else if (fillC?.startsWith("url:") == true) {
+                patterns?.get(fillC!!.removePrefix("url:"))?.let { tile(this, path, it, look, o) }
+            }
+            if (strokeC != null) {
+                line.color = alpha(strokeC!!, o)
+                line.strokeWidth = width
+                line.strokeCap = if (s.cap == "round") Paint.Cap.ROUND else Paint.Cap.BUTT
+                line.strokeJoin = if (s.join == "round") Paint.Join.ROUND else Paint.Join.MITER
+                line.pathEffect = dash?.let { DashPathEffect(it, 0f) }
+                drawPath(path, line)
+            }
         }
-        if (strokeC != null) {
-            line.color = alpha(strokeC!!, o)
-            line.strokeWidth = width
-            line.strokeCap = if (s.cap == "round") Paint.Cap.ROUND else Paint.Cap.BUTT
-            line.strokeJoin = if (s.join == "round") Paint.Join.ROUND else Paint.Join.MITER
-            line.pathEffect = dash?.let { DashPathEffect(it, 0f) }
-            canvas.drawPath(path, line)
-        }
-        canvas.restore()
     }
 
     private fun blend(a: Int, b: Int, t: Float): Int {
@@ -172,21 +176,18 @@ class ArtPainter(private val font: Typeface) {
 
     private fun tile(canvas: android.graphics.Canvas, path: Path, p: Pattern, look: ArtLook, o: Double) {
         path.computeBounds(bounds, true)
-        canvas.save()
-        canvas.clipPath(path)
-        val w = p.w.toFloat(); val h = p.h.toFloat()
-        var y = floor(bounds.top / h) * h
-        while (y < bounds.bottom) {
-            var x = floor(bounds.left / w) * w
-            while (x < bounds.right) {
-                canvas.save(); canvas.translate(x, y)
-                for (s in p.shapes) shape(canvas, s.copy(o = (s.o ?: 1.0) * o), null, look, 1f)
-                canvas.restore()
-                x += w
+        canvas.withClip(path) {
+            val w = p.w.toFloat(); val h = p.h.toFloat()
+            var y = floor(bounds.top / h) * h
+            while (y < bounds.bottom) {
+                var x = floor(bounds.left / w) * w
+                while (x < bounds.right) {
+                    withTranslation(x, y) { for (s in p.shapes) shape(this, s.copy(o = (s.o ?: 1.0) * o), null, look, 1f) }
+                    x += w
+                }
+                y += h
             }
-            y += h
         }
-        canvas.restore()
     }
 
     private fun words(canvas: android.graphics.Canvas, s: Shape, look: ArtLook, o: Double) {
@@ -294,9 +295,7 @@ fun ArtCanvas(
             val k = size.width / w.toFloat()
             drawIntoCanvas { c ->
                 val n = c.nativeCanvas
-                n.save(); n.scale(k, k)
-                n.draw()
-                n.restore()
+                n.withScale(k, k) { draw() }
             }
         }
     }
@@ -311,11 +310,10 @@ fun ArtThumb(shapes: List<Shape>, w: Double, h: Double, modifier: Modifier, patt
         val k = minOf(size.width / w.toFloat(), size.height / h.toFloat())
         drawIntoCanvas { c ->
             val n = c.nativeCanvas
-            n.save()
-            n.translate((size.width - w.toFloat() * k) / 2, (size.height - h.toFloat() * k) / 2)
-            n.scale(k, k)
-            painter.draw(n, shapes, patterns, look)
-            n.restore()
+            n.withTranslation((size.width - w.toFloat() * k) / 2, (size.height - h.toFloat() * k) / 2) {
+                scale(k, k)
+                painter.draw(this, shapes, patterns, look)
+            }
         }
     }
 }

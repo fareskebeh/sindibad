@@ -3,6 +3,7 @@
 package org.sindibad.android.ui.art
 
 import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
@@ -148,7 +149,7 @@ fun EaselScreen(profile: Profile, vm: GameViewModel) {
                 val done = if (drawing) strokes.dropLast(1) else strokes
                 var bmp = cache[0]
                 if (bmp == null || bmp.width != w.toInt() || cached != done.hashCode()) {
-                    if (bmp == null || bmp.width != w.toInt()) { bmp?.recycle(); bmp = Bitmap.createBitmap(w.toInt().coerceAtLeast(1), w.toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888); cache[0] = bmp }
+                    if (bmp == null || bmp.width != w.toInt()) { bmp?.recycle(); bmp = createBitmap(w.toInt().coerceAtLeast(1), w.toInt().coerceAtLeast(1)); cache[0] = bmp }
                     bmp.eraseColor(Easel.PAPER.toInt())
                     drawStrokes(android.graphics.Canvas(bmp), done, w, w)
                     cached = done.hashCode()
