@@ -10,10 +10,10 @@ android {
     buildToolsVersion = "37.0.0"
     defaultConfig {
         applicationId = "org.sindibad.android"
-        minSdk = 33
+        minSdk = 28
         targetSdk = 37
-        versionCode = 12
-        versionName = "0.12.0"
+        versionCode = 13
+        versionName = "0.12.1"
         // 64-bit ARM phones only: Filament's native 3D libraries are about
         // 6 MB per processor type, and 32-bit and x86 phones are rare.
         ndk { abiFilters += listOf("arm64-v8a") }

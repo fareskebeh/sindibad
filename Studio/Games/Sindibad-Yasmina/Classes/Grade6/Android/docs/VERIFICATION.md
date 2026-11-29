@@ -143,7 +143,7 @@ The local JVM suite passed 49 tests. Debug lint completed with zero errors. Debu
 
 ## Owner acceptance for the island PRs
 
-Use an ARM64 Android 13+ phone. On a fresh offline profile, visit Treasure first, leave before the review ends, and move between the eight other islands out of curriculum order. Repeat on an upgraded profile and compare earlier scores and rewards. Check the flat map and 3D landing, touch movement, system back, RTL, larger type, reduced motion and audio preferences.
+Use an ARM64 Android 9+ phone. On a fresh offline profile, visit Treasure first, leave before the review ends, and move between the eight other islands out of curriculum order. Repeat on an upgraded profile and compare earlier scores and rewards. Check the flat map and 3D landing, touch movement, system back, RTL, larger type, reduced motion and audio preferences.
 
 Play a farm tool sequence, a musical scale, a science activity and a geography lesson. Rotate the globe and find a country. Save and reopen a painting and bookmark an English word. Switch profiles, rotate the device and restart offline. Verify profile isolation and progress persistence. Record the device, OS, PR commit and observations in [#15](https://github.com/shibl/sindibad/issues/15).
 
@@ -197,7 +197,7 @@ or generated `.js` files were edited.
 
 ## Owner's later phone checklist
 
-1. Install the debug APK on Android 13 or newer.
+1. Install the debug APK on Android 9 or newer.
 2. Pick each hero; create/switch two local profiles and check isolation.
 3. Enter voyage 6 and the Arabic island. Verify RTL, diacritics and art at
    normal and large system font sizes.
@@ -235,3 +235,23 @@ all remaining subjects and complete phone acceptance remain tracked in
 - Not verified here: no emulator could run in the build container (no
   hardware virtualisation), so the 3D drawing itself was first seen on the
   owner's phone. Nothing above claims how it looks or performs on a device.
+
+## 0.12.1: minimum Android lowered to 9 (API 28)
+
+The owner asked for wider compatibility. `minSdk` went from 33 to 28. Lint's `NewApi` check found only the two Android 12 splash-screen theme attributes. These moved to `res/values-v31/themes.xml`, so Android 9–11 show the plain blue window background at start.
+
+Run locally (no device, emulator or UI run):
+
+```
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
+```
+
+- Passed: 192 JVM tests with 0 failures; lint has 0 errors and 0 `NewApi`/`InlinedApi` issues.
+- `aapt2 dump badging` reports `minSdkVersion:'28'`, version 0.12.1 (13), `arm64-v8a` only.
+- The debug signature verifies.
+- APK sizes:
+  - debug: 60,383,945 B
+  - release, unsigned: 24,619,881 B
+- Still ARM64 only, so 32-bit-only phones cannot install the app.
+
+Phone check needed on Android 9–12: start screen, TTS, the 3D sea (Filament), audio, the system back button, and the dark status bar.

@@ -1,6 +1,6 @@
 # Native Android
 
-Kotlin and Jetpack Compose, **Android 13 / API 33 minimum**, compile/target
+Kotlin and Jetpack Compose, **Android 9 / API 28 minimum**, compile/target
 API 37. No WebView, JavaScript runtime, HTML lesson rendering or transpiled
 web game. Progress is tracked in [#3](https://github.com/shibl/sindibad/issues/3)
 through real GitHub sub-issues assigned to `sam-a1a`.
