@@ -89,6 +89,7 @@ internal class SeaRenderer(
      * Ignored while already sailing.
      */
     fun sail(to: String, then: () -> Unit) {
+        if (!alive) { then(); return }
         val fr = frame ?: run { then(); return }
         if (voyage != null) return
         if (to == at || calm) { at = to; moor(); publish(); then(); return }
@@ -101,7 +102,7 @@ internal class SeaRenderer(
 
     /** A drag by (dx, dy) pixels turns the view a little (not in calm mode). */
     fun nudge(dx: Float, dy: Float) {
-        if (calm) return
+        if (calm || !alive) return
         held = true
         dyaw = (dyaw - dx * 0.004).coerceIn(-SeaLayout.NUDGE_YAW, SeaLayout.NUDGE_YAW)
         dpitch = (dpitch + dy * 0.003).coerceIn(SeaLayout.NUDGE_DOWN, SeaLayout.NUDGE_UP)

@@ -255,3 +255,16 @@ Run locally (no device, emulator or UI run):
 - Still ARM64 only, so 32-bit-only phones cannot install the app.
 
 Phone check needed on Android 9–12: start screen, TTS, the 3D sea (Filament), audio, the system back button, and the dark status bar.
+
+## 0.12.1: fix the 3D sea crashing on the first touch
+
+**Found on a phone.** On a Galaxy A50 with Android 11, the first drag on the 3D sea crashed the app: a SIGSEGV in Filament's `Camera.nLookAt`, from `SeaRenderer.nudge`. A second crash, in `libhwui`'s RenderThread, came from the same dead surface.
+
+**Cause.** `Sea3DMap` and `Isle3D` used `DisposableEffect(lifecycle, renderer) { val r = renderer; … onDispose { r?.destroy() } }`. The AndroidView factory sets `renderer` before effects run, so the first effect already held the new renderer. When the key changed from `null`, Compose disposed that first effect, and its `onDispose` destroyed the live renderer under a second after it was made. The last frame and the labels stayed on screen, so the sea looked alive; the next drag used the destroyed camera.
+
+**Fix.**
+- The renderer is destroyed only in `AndroidView(onRelease = …)`.
+- The lifecycle effect is keyed on the renderer captured during composition, and only pauses or resumes it.
+- `FilamentStage.lookAt` and `SeaRenderer.sail`/`nudge` do nothing once the stage is destroyed.
+
+**Checked.** 192 JVM tests pass and lint has 0 errors. The owner installed the debug build (`v1-debug.apk`) on the Galaxy A50 and confirmed the crash is gone.

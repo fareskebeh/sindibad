@@ -84,6 +84,8 @@ fun Sea3DMap(
                 }
             },
             modifier = Modifier.fillMaxSize(),
+            // The view is gone for good: free every Filament object, once.
+            onRelease = { renderer?.destroy() },
         )
         frame?.let { fr ->
             // Taps on an island itself; drags turn the view.
@@ -117,8 +119,9 @@ fun Sea3DMap(
         }
     }
 
-    DisposableEffect(lifecycle, renderer) {
-        val r = renderer
+    val current = renderer
+    DisposableEffect(lifecycle, current) {
+        val r = current
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_RESUME -> r?.resume()
@@ -130,7 +133,9 @@ fun Sea3DMap(
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) r?.resume()
         onDispose {
             lifecycle.removeObserver(observer)
-            r?.destroy()
+            // Only pause: this also runs when `renderer` is first set (the key changes),
+            // so destroying here killed the live renderer. AndroidView's onRelease destroys it.
+            r?.pause()
         }
     }
 }

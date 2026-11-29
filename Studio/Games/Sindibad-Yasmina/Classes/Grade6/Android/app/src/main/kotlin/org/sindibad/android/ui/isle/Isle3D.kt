@@ -136,6 +136,8 @@ fun Isle3D(region: String, profile: Profile, vm: GameViewModel, onFailed: () -> 
                 }
             },
             modifier = Modifier.fillMaxSize(),
+            // The view is gone for good: free every Filament object, once.
+            onRelease = { renderer?.destroy() },
         )
         // Touch: a tap walks (to a landmark, or along the path); a drag pans; a pinch zooms.
         Box(Modifier.fillMaxSize().pointerInput(world) {
@@ -218,8 +220,9 @@ fun Isle3D(region: String, profile: Profile, vm: GameViewModel, onFailed: () -> 
         open?.let { id -> isle.place(id)?.let { p -> PlaceCard(region, p, profile, done, vm) { open = null } } }
     }
 
-    DisposableEffect(lifecycle, renderer) {
-        val r = renderer
+    val current = renderer
+    DisposableEffect(lifecycle, current) {
+        val r = current
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_RESUME -> r?.resume()
@@ -231,7 +234,9 @@ fun Isle3D(region: String, profile: Profile, vm: GameViewModel, onFailed: () -> 
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) r?.resume()
         onDispose {
             lifecycle.removeObserver(observer)
-            r?.destroy()
+            // Only pause: this also runs when `renderer` is first set (the key changes),
+            // so destroying here killed the live renderer. AndroidView's onRelease destroys it.
+            r?.pause()
         }
     }
 }

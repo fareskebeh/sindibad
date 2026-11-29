@@ -86,6 +86,8 @@ internal abstract class FilamentStage(
     private var laidOut = false
     private var running = false
     private var destroyed = false
+    /** False once [destroy] ran: nothing may touch a Filament object after that. */
+    protected val alive get() = !destroyed
     private var lastNanos = 0L
     /** Something changed: draw the next frame. */
     protected var dirty = true
@@ -270,7 +272,7 @@ internal abstract class FilamentStage(
     }
 
     protected fun lookAt(eyeX: Double, eyeY: Double, eyeZ: Double, x: Double, y: Double, z: Double, fov: Double) {
-        if (viewWidth <= 0 || viewHeight <= 0) return
+        if (destroyed || viewWidth <= 0 || viewHeight <= 0) return
         camera.setProjection(fov, viewWidth.toDouble() / viewHeight, 0.5, 900.0, Camera.Fov.VERTICAL)
         camera.lookAt(eyeX, eyeY, eyeZ, x, y, z, 0.0, 1.0, 0.0)
         dirty = true
